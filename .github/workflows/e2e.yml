@@ -1,0 +1,71 @@
+# E2E-workflow: Playwright-tester
+# Körs vid push till main och pull requests
+
+name: E2E-tester
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  e2e:
+    name: Playwright E2E-tester
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      # Checka ut koden
+      - name: Checka ut kod
+        uses: actions/checkout@v4
+
+      # Konfigurera Node.js
+      - name: Konfigurera Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # Installera pnpm
+      - name: Installera pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      # Installera beroenden
+      - name: Installera beroenden
+        run: pnpm install --frozen-lockfile
+
+      # Installera Playwright-webbläsare
+      - name: Installera Playwright-webbläsare
+        run: pnpm exec playwright install --with-deps chromium
+
+      # Bygg applikationen
+      - name: Bygg applikationen
+        run: pnpm build
+        env:
+          NUXT_PUBLIC_SUPABASE_URL: ${{ secrets.NUXT_PUBLIC_SUPABASE_URL || 'http://placeholder.supabase.co' }}
+          NUXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NUXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder' }}
+
+      # Starta server i bakgrunden och kör E2E-tester
+      - name: Kör E2E-tester
+        run: |
+          pnpm preview &
+          sleep 5
+          pnpm e2e
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          NUXT_PUBLIC_SUPABASE_URL: ${{ secrets.NUXT_PUBLIC_SUPABASE_URL || 'http://placeholder.supabase.co' }}
+          NUXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NUXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder' }}
+          # Testanvändare (valfritt – om satt körs auth-tester)
+          TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+          TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+
+      # Spara testrapporter som artefakter
+      - name: Spara Playwright-rapport
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14

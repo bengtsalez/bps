@@ -1,0 +1,70 @@
+# CI-workflow: lint, typecheck, tester och build
+# Körs vid pull request och push till main
+
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ci:
+    name: Lint, Typecheck, Test & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checka ut koden
+      - name: Checka ut kod
+        uses: actions/checkout@v4
+
+      # Konfigurera Node.js
+      - name: Konfigurera Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # Installera pnpm
+      - name: Installera pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      # Hämta cache för pnpm
+      - name: Hämta pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ~/.pnpm-store
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      # Installera beroenden
+      - name: Installera beroenden
+        run: pnpm install --frozen-lockfile
+
+      # Kör lint
+      - name: Kör lint
+        run: pnpm lint
+        env:
+          NUXT_PUBLIC_SUPABASE_URL: ${{ secrets.NUXT_PUBLIC_SUPABASE_URL || 'http://placeholder.supabase.co' }}
+          NUXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NUXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder' }}
+
+      # Kör typecheck
+      - name: Kör typecheck
+        run: pnpm typecheck
+        env:
+          NUXT_PUBLIC_SUPABASE_URL: ${{ secrets.NUXT_PUBLIC_SUPABASE_URL || 'http://placeholder.supabase.co' }}
+          NUXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NUXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder' }}
+
+      # Kör unit-tester
+      - name: Kör unit-tester (Vitest)
+        run: pnpm test
+
+      # Bygg applikationen
+      - name: Bygg applikationen
+        run: pnpm build
+        env:
+          NUXT_PUBLIC_SUPABASE_URL: ${{ secrets.NUXT_PUBLIC_SUPABASE_URL || 'http://placeholder.supabase.co' }}
+          NUXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NUXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder' }}

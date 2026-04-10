@@ -1,0 +1,33 @@
+# Beroenden
+node_modules/
+.pnpm-store/
+
+# Nuxt build-output
+.nuxt/
+.output/
+dist/
+
+# Miljöfiler (innehåller hemligheter)
+.env
+.env.local
+.env.*.local
+
+# Supabase lokal data
+supabase/.temp/
+supabase/functions/.env
+
+# Testcache
+coverage/
+playwright-report/
+test-results/
+
+# OS-filer
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/settings.json
+.idea/
+
+# TypeScript genererade filer
+types/database.generated.ts
